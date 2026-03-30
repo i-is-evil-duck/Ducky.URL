@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Shorten URL</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:system-ui,sans-serif;max-width:500px;margin:50px auto;padding:20px;background:#0f0f0f;color:#fff}
+        h1{font-size:24px;margin-bottom:8px}
+        p{color:#666;margin-bottom:20px}
+        #u{width:100%;padding:14px;background:#1a1a1a;border:1px solid #333;border-radius:8px;color:#fff;font-size:16px;margin-bottom:12px}
+        #u:focus{outline:none;border-color:#555}
+        .row{display:flex;gap:10px;margin-bottom:20px}
+        select{background:#1a1a1a;color:#888;border:1px solid #333;padding:10px 14px;border-radius:8px;font-size:14px}
+        button{background:#2563eb;color:#fff;border:none;padding:12px 24px;border-radius:8px;font-size:16px;cursor:pointer;flex:1}
+        button:hover{background:#1d4ed8}
+        button:disabled{background:#333;cursor:not-allowed}
+        #r{background:#1a1a1a;padding:16px;border-radius:8px;margin-top:20px;display:none}
+        #r.show{display:block}
+        #r label{color:#666;font-size:12px;display:block;margin-bottom:4px}
+        #r .link{color:#4f5;color:#4f5;font-size:18px;word-break:break-all}
+        #e{color:#f55;margin-top:12px;display:none}
+        #e.show{display:block}
+    </style>
+</head>
+<body>
+    <h1>Shorten URL</h1>
+    <p>Paste a long URL to get a short link</p>
+    <input type="url" id="u" placeholder="https://example.com/very/long/url">
+    <div class="row">
+        <select id="t">
+            <option value="">Never expire</option>
+            <option value="30m">30 minutes</option>
+            <option value="6h">6 hours</option>
+            <option value="48h" selected>48 hours</option>
+            <option value="1w">1 week</option>
+            <option value="1m">1 month</option>
+            <option value="1y">1 year</option>
+        </select>
+        <button id="b">Shorten</button>
+    </div>
+    <div id="e"></div>
+    <div id="r">
+        <label>Your short link</label>
+        <div class="link" id="l"></div>
+    </div>
+    <script>
+        const u=document.getElementById('u'),t=document.getElementById('t'),b=document.getElementById('b'),r=document.getElementById('r'),l=document.getElementById('l'),e=document.getElementById('e');
+        async function shorten(){
+            if(!u.value)return;
+            b.disabled=true;e.classList.remove('show');r.classList.remove('show');
+            const x=new XMLHttpRequest();
+            x.open('POST','/shorten');
+            x.setRequestHeader('Content-Type','application/json');
+            const body=JSON.stringify({url:u.value,ttl:t.value});
+            x.onload=()=>{
+                b.disabled=false;
+                if(x.status===200){
+                    const d=JSON.parse(x.responseText);
+                    l.textContent=location.origin+d.url;
+                    r.classList.add('show');
+                }else{
+                    e.textContent=x.responseText||'Error';
+                    e.classList.add('show');
+                }
+            };
+            x.onerror=()=>{b.disabled=false;e.textContent='Request failed';e.classList.add('show')};
+            x.send(body);
+        }
+        b.onclick=shorten;
+        u.onkeydown=e=>{if(e.key==='Enter')shorten()};
+    </script>
+</body>
+</html>
