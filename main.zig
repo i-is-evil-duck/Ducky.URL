@@ -265,7 +265,6 @@ fn handleShorten(conn: std.net.StreamServer.Connection, request: []const u8, bod
     if (!checkRateLimit(ip)) {
         return send429(conn, "Rate limit exceeded. Max 20 links per minute.");
     }
-    allocator.free(ip);
 
     const body = request[body_start..];
 
