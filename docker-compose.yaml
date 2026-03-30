@@ -2,7 +2,7 @@ services:
   share:
     build: .
     ports:
-      - "8080:8080"
+      - "600:8080"
     volumes:
       - data:/data
     tmpfs:
