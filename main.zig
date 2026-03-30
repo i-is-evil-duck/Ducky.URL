@@ -41,8 +41,13 @@ fn isValidUrl(url: []const u8) bool {
     return std.mem.startsWith(u8, url, "http://") or std.mem.startsWith(u8, url, "https://");
 }
 
-fn getClientIp(_: std.net.StreamServer.Connection) []const u8 {
-    return "global";
+fn getClientIp(conn: std.net.StreamServer.Connection) []const u8 {
+    const any_ptr = @constCast(&conn.address.any);
+    const ptr = @as([*]u8, @ptrCast(any_ptr));
+    if (ptr[0] == 0 and ptr[1] == 2) {
+        return std.fmt.allocPrint(allocator, "{d}.{d}.{d}.{d}", .{ ptr[4], ptr[5], ptr[6], ptr[7] }) catch return "unknown";
+    }
+    return "unknown";
 }
 
 fn checkRateLimit(ip: []const u8) bool {
@@ -262,9 +267,12 @@ fn parseJsonField(body: []const u8, field: []const u8) ?[]const u8 {
 
 fn handleShorten(conn: std.net.StreamServer.Connection, request: []const u8, body_start: usize) !void {
     const ip = getClientIp(conn);
+    const is_unknown = std.mem.eql(u8, ip, "unknown");
     if (!checkRateLimit(ip)) {
+        if (!is_unknown) allocator.free(ip);
         return send429(conn, "Rate limit exceeded. Max 20 links per minute.");
     }
+    if (!is_unknown) allocator.free(ip);
 
     const body = request[body_start..];
 
